@@ -1,0 +1,48 @@
+name: APK derle
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: APK'yı derle
+        run: gradle :app:assembleRelease --stacktrace
+
+      - name: APK'yı adlandır
+        run: |
+          mkdir -p cikti
+          cp app/build/outputs/apk/release/app-release.apk "cikti/yt-dlp-Yakalayici-1.0.${GITHUB_RUN_NUMBER}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: cikti/*.apk
+
+      - name: Sürüm yayınla
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: yt-dlp Yakalayıcı 1.0.${{ github.run_number }}
+          body: |
+            Telefona kurmak için aşağıdaki **.apk** dosyasını indir ve aç.
+            Uygulama yeni sürüm çıkınca kendisi haber verir.
+          files: cikti/*.apk
+          make_latest: true
